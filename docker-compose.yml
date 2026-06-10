@@ -1,0 +1,90 @@
+version: '3.8'
+
+# Museo System - Docker Compose Configuration
+# Usage: docker-compose up -d
+# Requirements: .env file with MYSQL_ROOT_PASSWORD, MYSQL_DATABASE, API environment vars
+
+services:
+  # MySQL Database Service
+  mysql-museo:
+    image: mysql:8.0
+    container_name: mysql-museo
+    restart: always
+    ports:
+      - "${MYSQL_PORT:-3306}:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_DATABASE: ${MYSQL_DATABASE:-vitrinas_db}
+      MYSQL_INITDB_SKIP_TZINFO: 'yes'
+    volumes:
+      - mysql_museo_data:/var/lib/mysql
+      - ./api-museo/database/schema.sql:/docker-entrypoint-initdb.d/01-schema.sql:ro
+    deploy:
+      resources:
+        limits:
+          cpus: '1'
+          memory: 1G
+        reservations:
+          cpus: '0.5'
+          memory: 512M
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${MYSQL_ROOT_PASSWORD}"]
+      interval: 10s
+      timeout: 5s
+      retries: 8
+      start_period: 30s
+    networks:
+      - museo-net
+    security_opt:
+      - no-new-privileges:true
+
+  # API Service (optional - for Docker-based development)
+  # Uncomment to run API in Docker
+  # api-museo:
+  #   build:
+  #     context: ./api-museo
+  #     dockerfile: Dockerfile
+  #   container_name: api-museo
+  #   restart: always
+  #   ports:
+  #     - "3000:3000"
+  #   environment:
+  #     NODE_ENV: production
+  #     PORT: 3000
+  #     DB_HOST: mysql-museo
+  #     DB_PORT: 3306
+  #     DB_USER: ${DB_USER:-root}
+  #     DB_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+  #     DB_NAME: ${MYSQL_DATABASE:-vitrinas_db}
+  #     JWT_SECRET: ${JWT_SECRET}
+  #     JWT_EXPIRATION: ${JWT_EXPIRATION:-24h}
+  #     CORS_ORIGIN: ${CORS_ORIGIN:-http://localhost:5173}
+  #   depends_on:
+  #     mysql-museo:
+  #       condition: service_healthy
+  #   deploy:
+  #     resources:
+  #       limits:
+  #         cpus: '0.5'
+  #         memory: 512M
+  #       reservations:
+  #         cpus: '0.25'
+  #         memory: 256M
+  #   healthcheck:
+  #     test: ["CMD", "curl", "-f", "http://localhost:3000/health || exit 1"]
+  #     interval: 30s
+  #     timeout: 10s
+  #     retries: 3
+  #     start_period: 40s
+  #   networks:
+  #     - museo-net
+  #   security_opt:
+  #     - no-new-privileges:true
+
+volumes:
+  mysql_museo_data:
+    driver: local
+
+networks:
+  museo-net:
+    driver: bridge

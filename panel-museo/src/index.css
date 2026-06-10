@@ -1,0 +1,294 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Plus Jakarta Sans", sans-serif;
+
+  /* Museum Brand Palette — derived from logo colors */
+  --color-museo-forest: #1b4332;
+  --color-museo-green: #2d6a4f;
+  --color-museo-sage: #52796f;
+  --color-museo-orange: #e76f51;
+  --color-museo-amber: #f4a261;
+  --color-museo-cream: #faf8f5;
+  --color-museo-warm-border: #e8e2d9;
+  --color-museo-dark: #1a1a2e;
+}
+
+/* ─── Base & Resets ─── */
+body {
+  background: var(--color-museo-cream);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+/* ─── Custom Scrollbar ─── */
+::-webkit-scrollbar {
+  width: 5px;
+  height: 5px;
+}
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+::-webkit-scrollbar-thumb {
+  background: rgba(45, 106, 79, 0.18);
+  border-radius: 9999px;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: rgba(45, 106, 79, 0.35);
+}
+
+/* ─── Keyframe Animations ─── */
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes slideUp {
+  from {
+    opacity: 0;
+    transform: translateY(24px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes glow-pulse {
+  0%, 100% { box-shadow: 0 0 8px rgba(231, 111, 81, 0.15); }
+  50% { box-shadow: 0 0 20px rgba(231, 111, 81, 0.3); }
+}
+
+.animate-fadeIn {
+  animation: fadeIn 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+.animate-slideUp {
+  animation: slideUp 0.6s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Staggered animation delays for bento cards */
+.stagger-1 { animation-delay: 0.05s; opacity: 0; }
+.stagger-2 { animation-delay: 0.1s; opacity: 0; }
+.stagger-3 { animation-delay: 0.15s; opacity: 0; }
+.stagger-4 { animation-delay: 0.2s; opacity: 0; }
+
+/* ─── Glassmorphism Utilities ─── */
+.glass-panel {
+  background: rgba(255, 255, 255, 0.82);
+  backdrop-filter: blur(20px);
+  -webkit-backdrop-filter: blur(20px);
+  border: 1px solid var(--color-museo-warm-border);
+}
+
+.glass-sidebar {
+  background: linear-gradient(175deg, #1b4332 0%, #2d6a4f 55%, #1b4332 100%);
+  backdrop-filter: blur(24px);
+  -webkit-backdrop-filter: blur(24px);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+/* ─── Reusable Card System ─── */
+.card-museo {
+  background: white;
+  border: 1px solid var(--color-museo-warm-border);
+  border-radius: 1.25rem;
+  box-shadow: 0 1px 3px rgba(27, 67, 50, 0.04), 0 4px 12px rgba(27, 67, 50, 0.02);
+  transition: box-shadow 0.3s ease, transform 0.3s ease;
+}
+.card-museo:hover {
+  box-shadow: 0 2px 8px rgba(27, 67, 50, 0.06), 0 8px 24px rgba(27, 67, 50, 0.04);
+}
+
+/* ─── KPI Card with colored left accent ─── */
+.kpi-card {
+  background: white;
+  border: 1px solid var(--color-museo-warm-border);
+  border-radius: 1.25rem;
+  padding: 1.5rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: 0 1px 3px rgba(27, 67, 50, 0.04);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.kpi-card::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  border-radius: 0 4px 4px 0;
+}
+.kpi-card:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 16px rgba(27, 67, 50, 0.06);
+}
+.kpi-card.accent-green::before { background: var(--color-museo-green); }
+.kpi-card.accent-orange::before { background: var(--color-museo-orange); }
+.kpi-card.accent-amber::before { background: var(--color-museo-amber); }
+.kpi-card.accent-forest::before { background: var(--color-museo-forest); }
+
+/* ─── Page Header ─── */
+.page-header {
+  background: white;
+  border: 1px solid var(--color-museo-warm-border);
+  border-radius: 1.5rem;
+  padding: 2rem;
+  box-shadow: 0 1px 3px rgba(27, 67, 50, 0.04);
+}
+
+/* ─── Table Styles ─── */
+.museo-table {
+  width: 100%;
+  text-align: left;
+}
+.museo-table thead {
+  background: #faf8f5;
+  border-bottom: 1px solid var(--color-museo-warm-border);
+}
+.museo-table thead th {
+  padding: 1rem 1.5rem;
+  font-size: 0.625rem;
+  font-weight: 900;
+  text-transform: uppercase;
+  letter-spacing: 0.08em;
+  color: #94908a;
+}
+.museo-table tbody tr {
+  transition: background 0.15s ease;
+}
+.museo-table tbody tr:hover {
+  background: rgba(250, 248, 245, 0.6);
+}
+.museo-table tbody td {
+  padding: 1rem 1.5rem;
+  font-size: 0.875rem;
+  color: #57534e;
+  border-bottom: 1px solid rgba(232, 226, 217, 0.5);
+}
+
+/* ─── Badge System ─── */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  padding: 0.25rem 0.625rem;
+  border-radius: 9999px;
+  font-size: 0.6875rem;
+  font-weight: 700;
+  border: 1px solid;
+}
+.badge-success { background: #ecfdf5; color: #065f46; border-color: #a7f3d0; }
+.badge-danger { background: #fef2f2; color: #991b1b; border-color: #fecaca; }
+.badge-warning { background: #fffbeb; color: #92400e; border-color: #fde68a; }
+.badge-info { background: #eff6ff; color: #1e40af; border-color: #bfdbfe; }
+.badge-purple { background: #faf5ff; color: #6b21a8; border-color: #e9d5ff; }
+
+/* ─── Button Styles ─── */
+.btn-primary {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, var(--color-museo-green), var(--color-museo-forest));
+  color: white;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(27, 67, 50, 0.15);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.btn-primary:hover {
+  box-shadow: 0 6px 20px rgba(27, 67, 50, 0.25);
+  transform: translateY(-1px);
+}
+.btn-primary:active {
+  transform: scale(0.98);
+}
+
+.btn-accent {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.75rem 1.5rem;
+  background: linear-gradient(135deg, var(--color-museo-orange), #d95f3e);
+  color: white;
+  font-weight: 700;
+  border-radius: 0.75rem;
+  box-shadow: 0 4px 12px rgba(231, 111, 81, 0.15);
+  transition: all 0.3s ease;
+  cursor: pointer;
+}
+.btn-accent:hover {
+  box-shadow: 0 6px 20px rgba(231, 111, 81, 0.3);
+  transform: translateY(-1px);
+}
+
+/* ─── Input Styles ─── */
+.input-museo {
+  width: 100%;
+  padding: 0.75rem 1rem;
+  background: #faf8f5;
+  border: 1px solid var(--color-museo-warm-border);
+  border-radius: 0.75rem;
+  color: #292524;
+  font-size: 0.875rem;
+  transition: all 0.2s ease;
+  outline: none;
+}
+.input-museo:focus {
+  border-color: var(--color-museo-green);
+  box-shadow: 0 0 0 3px rgba(45, 106, 79, 0.1);
+  background: white;
+}
+
+/* ─── Print Styles ─── */
+@media print {
+  aside, nav, header, .no-print, button:not(.print-visible), 
+  input, select, .no-print-section {
+    display: none !important;
+  }
+  body, main, #root {
+    background: white !important;
+    color: black !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  .print-section {
+    display: block !important;
+    position: absolute;
+    left: 0;
+    top: 0;
+    width: 100% !important;
+    border: none !important;
+    box-shadow: none !important;
+    padding: 0 !important;
+  }
+  .print-card {
+    border: 1px solid #e5e7eb !important;
+    box-shadow: none !important;
+    page-break-inside: avoid;
+    background: white !important;
+  }
+  .print-charts-grid {
+    display: block !important;
+  }
+  .print-chart-container {
+    page-break-inside: avoid;
+    margin-bottom: 2rem;
+    width: 100% !important;
+    height: 280px !important;
+  }
+}
