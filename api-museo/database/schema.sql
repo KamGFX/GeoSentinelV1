@@ -9,6 +9,7 @@ CREATE TABLE IF NOT EXISTS usuarios (
   nombre VARCHAR(120) NOT NULL,
   cedula VARCHAR(20) DEFAULT NULL,
   email VARCHAR(120) DEFAULT NULL,
+  password VARCHAR(255) DEFAULT NULL,
   rol VARCHAR(50) DEFAULT 'operador',
   uid_tarjeta VARCHAR(32) NOT NULL UNIQUE,
   estado_habilitado TINYINT(1) DEFAULT 1,
@@ -53,3 +54,27 @@ CREATE TABLE IF NOT EXISTS recomendaciones (
 -- La cuenta inicial del administrador se crea en la base de datos a través del sembrador
 -- Ver: api-museo/scripts/generador_datos.js
 -- Las credenciales por defecto se establecen en el archivo .env y DEBEN cambiarse tras el primer inicio de sesión
+
+-- NUEVAS TABLAS PARA EL SISTEMA DE EVENTOS --
+
+CREATE TABLE IF NOT EXISTS eventos (
+  id INT AUTO_INCREMENT PRIMARY KEY,
+  titulo VARCHAR(255) NOT NULL,
+  descripcion TEXT,
+  fecha DATE NOT NULL,
+  hora_inicio TIME NOT NULL,
+  hora_fin TIME NOT NULL,
+  lugar VARCHAR(150),
+  cupos_maximos INT DEFAULT 0,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE IF NOT EXISTS inscripciones (
+  usuario_id INT NOT NULL,
+  evento_id INT NOT NULL,
+  asistio TINYINT(1) DEFAULT 0,
+  fecha_inscripcion TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  PRIMARY KEY (usuario_id, evento_id),
+  FOREIGN KEY (usuario_id) REFERENCES usuarios(id) ON DELETE CASCADE,
+  FOREIGN KEY (evento_id) REFERENCES eventos(id) ON DELETE CASCADE
+);

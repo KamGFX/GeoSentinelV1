@@ -23,38 +23,42 @@ import {
 import Usuarios from './pages/Usuarios';
 import Historial from './pages/Historial';
 import Login from './pages/Login';
-import VitrinaInteractiva from './pages/VitrinaInteractiva'; 
+import SalaInteractiva from './pages/SalaInteractiva'; 
 import EventosRapidos from './pages/EventosRapidos';
 import Estadisticas from './pages/Estadisticas';
-import ReportesSeguridad from './pages/ReportesSeguridad';
+import ReportesAsistencia from './pages/ReportesAsistencia';
 import Recomendaciones from './pages/Recomendaciones';
-import MultiVitrinas from './pages/MultiVitrinas';
+import SalasConferencia from './pages/SalasConferencia';
+import EventosCatalogo from './pages/EventosCatalogo';
+import EventosAdmin from './pages/EventosAdmin';
 
 /**
  * Sidebar navigation item data
  */
 const navSections = [
   {
-    label: 'Control de Accesos',
+    label: 'Gestión de Eventos',
     items: [
-      { to: '/', icon: Users, text: 'Gestión de Personal' },
-      { to: '/historial', icon: History, text: 'Historial de Accesos' },
+      { to: '/catalogo-eventos', icon: LayoutGrid, text: 'Catálogo de Eventos', roles: ['Administrador', 'Participante'] },
+      { to: '/admin-eventos', icon: Sparkles, text: 'Administrar Eventos', roles: ['Administrador'] },
+      { to: '/', icon: Users, text: 'Participantes', roles: ['Administrador'] },
+      { to: '/historial', icon: History, text: 'Control de Asistencia', roles: ['Administrador'] },
     ],
   },
   {
-    label: 'Exhibiciones',
+    label: 'Salas de Conferencias',
     items: [
-      { to: '/vitrinas-general', icon: LayoutGrid, text: 'Monitoreo General' },
-      { to: '/vitrina', icon: MonitorPlay, text: 'Vitrina Interactiva' },
+      { to: '/salas-general', icon: LayoutGrid, text: 'Monitoreo de Salas', roles: ['Administrador'] },
+      { to: '/sala-interactiva', icon: MonitorPlay, text: 'Sala en Vivo', roles: ['Administrador'] },
     ],
   },
   {
     label: 'Métricas e Inteligencia',
     items: [
-      { to: '/eventos-rapidos', icon: Clock, text: 'Últimos Eventos' },
-      { to: '/estadisticas', icon: BarChart3, text: 'Métricas e Historial' },
-      { to: '/reportes-seguridad', icon: ShieldAlert, text: 'Reporte de Seguridad' },
-      { to: '/recomendaciones', icon: Sparkles, text: 'Recomendaciones IA' },
+      { to: '/eventos-rapidos', icon: Clock, text: 'Últimos Registros', roles: ['Administrador'] },
+      { to: '/estadisticas', icon: BarChart3, text: 'Métricas e Historial', roles: ['Administrador'] },
+      { to: '/reportes-asistencia', icon: ShieldAlert, text: 'Reporte de Asistencia', roles: ['Administrador'] },
+      { to: '/recomendaciones', icon: Sparkles, text: 'Recomendaciones IA', roles: ['Administrador'] },
     ],
   },
 ];
@@ -67,13 +71,15 @@ function App() {
   // Read state from localStorage to persist sessions on page refresh
   const [token, setToken] = useState(localStorage.getItem('token_museo'));
   const [adminNombre, setAdminNombre] = useState(localStorage.getItem('admin_nombre'));
+  const [adminRol, setAdminRol] = useState(localStorage.getItem('admin_rol') || 'Administrador');
 
   /**
    * Updates state and localStorage upon successful login
    */
-  const manejarLogin = (nuevoToken, nuevoNombre) => {
+  const manejarLogin = (nuevoToken, nuevoNombre, nuevoRol = 'Administrador') => {
     setToken(nuevoToken);
     setAdminNombre(nuevoNombre);
+    setAdminRol(nuevoRol);
   };
 
   /**
@@ -82,8 +88,10 @@ function App() {
   const cerrarSesion = () => {
     localStorage.removeItem('token_museo');
     localStorage.removeItem('admin_nombre');
+    localStorage.removeItem('admin_rol');
     setToken(null);
     setAdminNombre(null);
+    setAdminRol('Administrador');
   };
 
   // If there is no active token, restrict access to the Login screen
@@ -105,9 +113,9 @@ function App() {
           <div className="p-6 pb-4">
             <div className="flex flex-col items-center text-center gap-3.5 mb-5">
               {/* Museum Logo — prominently displayed */}
-              <img 
-                src="/logo.png" 
-                alt="Museo de Historia Natural" 
+              <img
+                src="/logo.png"
+                alt="Museo de Historia Natural"
                 className="w-20 h-20 object-contain drop-shadow-xl"
                 onError={(e) => {
                   e.target.style.display = 'none';
@@ -127,38 +135,42 @@ function App() {
 
           {/* Navigation Links */}
           <nav className="flex-1 px-3 py-3 space-y-1 overflow-y-auto">
-            {navSections.map((section) => (
-              <div key={section.label}>
-                <p className="px-4 pb-1.5 pt-3 text-[9px] font-black tracking-[0.12em] text-emerald-300/50 uppercase">
-                  {section.label}
-                </p>
-                {section.items.map((item) => (
-                  <NavLink
-                    key={item.to}
-                    to={item.to}
-                    end={item.to === '/'}
-                    className={({ isActive }) =>
-                      `flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 text-[11px] font-bold uppercase tracking-wider relative group ${
-                        isActive
+            {navSections.map((section) => {
+              const visibleItems = section.items.filter(item => !item.roles || item.roles.includes(adminRol));
+              if (visibleItems.length === 0) return null;
+
+              return (
+                <div key={section.label}>
+                  <p className="px-4 pb-1.5 pt-3 text-[9px] font-black tracking-[0.12em] text-emerald-300/50 uppercase">
+                    {section.label}
+                  </p>
+                  {visibleItems.map((item) => (
+                    <NavLink
+                      key={item.to}
+                      to={item.to}
+                      end={item.to === '/'}
+                      className={({ isActive }) =>
+                        `flex items-center gap-3 px-4 py-2.5 rounded-xl transition-all duration-300 text-[11px] font-bold uppercase tracking-wider relative group ${isActive
                           ? 'bg-white/15 text-white shadow-lg shadow-black/5'
                           : 'text-white/50 hover:bg-white/5 hover:text-white/80'
-                      }`
-                    }
-                  >
-                    {({ isActive }) => (
-                      <>
-                        {/* Active indicator bar */}
-                        {isActive && (
-                          <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#e76f51] rounded-r-full" />
-                        )}
-                        <item.icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-[#f4a261]' : ''}`} />
-                        <span className="truncate">{item.text}</span>
-                      </>
-                    )}
-                  </NavLink>
-                ))}
-              </div>
-            ))}
+                        }`
+                      }
+                    >
+                      {({ isActive }) => (
+                        <>
+                          {/* Active indicator bar */}
+                          {isActive && (
+                            <span className="absolute left-0 top-1/2 -translate-y-1/2 w-[3px] h-5 bg-[#e76f51] rounded-r-full" />
+                          )}
+                          <item.icon className={`w-4 h-4 flex-shrink-0 ${isActive ? 'text-[#f4a261]' : ''}`} />
+                          <span className="truncate">{item.text}</span>
+                        </>
+                      )}
+                    </NavLink>
+                  ))}
+                </div>
+              );
+            })}
           </nav>
 
           {/* User profile card & Logout */}
@@ -171,8 +183,8 @@ function App() {
                 {adminNombre || 'Administrador'}
               </p>
             </div>
-            
-            <button 
+
+            <button
               onClick={cerrarSesion}
               className="w-full flex items-center justify-center gap-2.5 px-4 py-2.5 text-red-300/70 hover:bg-red-500/10 hover:text-red-300 rounded-xl transition-all duration-300 group cursor-pointer"
             >
@@ -186,17 +198,24 @@ function App() {
         <main className="flex-1 p-10 overflow-y-auto z-0 relative">
           <div className="max-w-6xl mx-auto">
             <Routes>
-              <Route path="/" element={<Usuarios />} />
-              <Route path="/historial" element={<Historial />} />
-              <Route path="/vitrinas-general" element={<MultiVitrinas />} />
-              <Route path="/vitrina" element={<VitrinaInteractiva />} />
-              <Route path="/eventos-rapidos" element={<EventosRapidos />} />
-              <Route path="/estadisticas" element={<Estadisticas />} />
-              <Route path="/reportes-seguridad" element={<ReportesSeguridad />} />
-              <Route path="/recomendaciones" element={<Recomendaciones />} />
-              
+              {adminRol === 'Administrador' && (
+                <>
+                  <Route path="/" element={<Usuarios />} />
+                  <Route path="/historial" element={<Historial />} />
+                  <Route path="/salas-general" element={<SalasConferencia />} />
+                  <Route path="/sala-interactiva" element={<SalaInteractiva />} />
+                  <Route path="/eventos-rapidos" element={<EventosRapidos />} />
+                  <Route path="/estadisticas" element={<Estadisticas />} />
+                  <Route path="/reportes-asistencia" element={<ReportesAsistencia />} />
+                  <Route path="/recomendaciones" element={<Recomendaciones />} />
+                  <Route path="/admin-eventos" element={<EventosAdmin />} />
+                </>
+              )}
+
+              <Route path="/catalogo-eventos" element={<EventosCatalogo />} />
+
               {/* Fallback route to redirect users */}
-              <Route path="*" element={<Navigate to="/" replace />} />
+              <Route path="*" element={<Navigate to={adminRol === 'Administrador' ? '/' : '/catalogo-eventos'} replace />} />
             </Routes>
           </div>
         </main>

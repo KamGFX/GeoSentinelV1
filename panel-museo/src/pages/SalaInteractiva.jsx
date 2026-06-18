@@ -13,19 +13,19 @@ import { API_BASE } from '../api';
 
 const socket = io(API_BASE);
 
-const videosDelMuseo = {
-  1: '/cuarzo.mp4',
-  2: '/amatista.mp4',
-  3: '/calcita.mp4',
+const videosPresentacion = {
+  1: '/presentacion_ia.mp4',
+  2: '/taller_react.mp4',
+  3: '/charla_iot.mp4',
 };
 
-const nombresDePieza = {
-  1: 'Cuarzo (Muestra #1)',
-  2: 'Amatista (Muestra #2)',
-  3: 'Calcita (Muestra #3)',
+const nombresPresentacion = {
+  1: 'Inteligencia Artificial Aplicada',
+  2: 'Taller de React y Node.js',
+  3: 'Conferencia IoT',
 };
 
-export default function VitrinaInteractiva() {
+export default function SalaInteractiva() {
   const [sistemaActivo, setSistemaActivo] = useState(false);
   const [videoActual, setVideoActual] = useState(null);
   const [piezaActualId, setPiezaActualId] = useState(null);
@@ -41,8 +41,8 @@ export default function VitrinaInteractiva() {
     socket.on('disconnect', onDisconnect);
 
     const onReproducir = (data) => {
-      if (sistemaActivo && videosDelMuseo[data.pieza_id]) {
-        setVideoActual(videosDelMuseo[data.pieza_id]);
+      if (sistemaActivo && videosPresentacion[data.pieza_id]) {
+        setVideoActual(videosPresentacion[data.pieza_id]);
         setPiezaActualId(data.pieza_id);
       }
     };
@@ -73,8 +73,8 @@ export default function VitrinaInteractiva() {
             <MonitorPlay className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-stone-800 tracking-tight">Pantalla de Exhibición</h2>
-            <p className="text-sm text-stone-500">Kiosko interactivo para reproducción de videos en sala</p>
+            <h2 className="text-2xl font-extrabold text-stone-800 tracking-tight">Pantalla de Sala</h2>
+            <p className="text-sm text-stone-500">Kiosko interactivo para reproducción de contenido en conferencias</p>
           </div>
         </div>
 
@@ -93,9 +93,9 @@ export default function VitrinaInteractiva() {
           <div className="inline-flex p-4 bg-[#2d6a4f]/10 text-[#2d6a4f] rounded-2xl mb-6">
             <MonitorPlay className="w-12 h-12" />
           </div>
-          <h2 className="text-xl font-extrabold text-stone-800 mb-2">Pantalla Interactiva Dormida</h2>
+          <h2 className="text-xl font-extrabold text-stone-800 mb-2">Pantalla de Sala Dormida</h2>
           <p className="text-stone-500 max-w-sm mx-auto mb-8 text-sm leading-relaxed">
-            Para habilitar el enlace WebSocket con los sensores físicos e iniciar la reproducción automática, active el modo exhibición.
+            Para habilitar el enlace WebSocket con la sala principal e iniciar la reproducción de contenido para los asistentes, inicie el modo en vivo.
           </p>
           <button
             onClick={() => setSistemaActivo(true)}
@@ -114,10 +114,10 @@ export default function VitrinaInteractiva() {
 
             {videoActual ? (
               <div className="w-full h-full relative z-10 animate-fadeIn">
-                {/* Active minerals HUD banner */}
+                {/* Active presentation HUD banner */}
                 <div className="absolute top-4 left-4 z-20 flex items-center gap-2 bg-[#1a1a2e]/80 backdrop-blur-md px-4 py-2 border border-[#e76f51]/20 rounded-xl text-white text-xs font-bold shadow-md">
                   <span className="w-2 h-2 bg-[#e76f51] rounded-full animate-ping" />
-                  <span>Reproduciendo: {nombresDePieza[piezaActualId]}</span>
+                  <span>Transmisión en Vivo: {nombresPresentacion[piezaActualId]}</span>
                 </div>
 
                 <video
@@ -134,10 +134,10 @@ export default function VitrinaInteractiva() {
                   <RefreshCw className="w-8 h-8 animate-spin" style={{ animationDuration: '4s' }} />
                 </div>
                 <h3 className="text-white font-extrabold uppercase text-xs tracking-widest">
-                  Exhibición Activa
+                  Sala en Vivo
                 </h3>
                 <p className="text-xs text-stone-500 max-w-xs leading-relaxed">
-                  Esperando aproximación de visitantes o señales del simulador de sensores
+                  Esperando aproximación de asistentes o inicio de transmisión.
                 </p>
               </div>
             )}

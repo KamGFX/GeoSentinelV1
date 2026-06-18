@@ -19,24 +19,24 @@ require('dotenv').config({ path: path.resolve(__dirname, '..', '.env') });
 const mysql = require('mysql2/promise');
 
 const dbConfig = {
-  host:     process.env.DB_HOST     || '127.0.0.1',
-  port:     Number(process.env.DB_PORT) || 3306,
-  user:     process.env.DB_USER     || 'root',
+  host: process.env.DB_HOST || '127.0.0.1',
+  port: Number(process.env.DB_PORT) || 3306,
+  user: process.env.DB_USER || 'root',
   password: process.env.DB_PASSWORD || 'admin',
-  database: process.env.DB_NAME     || 'vitrinas_db',
+  database: process.env.DB_NAME || 'vitrinas_db',
 };
 
 // ══════════════════════════════════════════════════════════════
 // PARÁMETROS GLOBALES — ajustar aquí si se necesita más volumen
 // ══════════════════════════════════════════════════════════════
 
-const DIAS_HISTORIA        = 60;    // días hacia atrás desde hoy
-const INTERACCIONES_BASE   = 12000; // interacciones ULTRASONIDO totales
-const ACCESOS_RFID         = 300;   // registros en historial_accesos
+const DIAS_HISTORIA = 60;    // días hacia atrás desde hoy
+const INTERACCIONES_BASE = 12000; // interacciones ULTRASONIDO totales
+const ACCESOS_RFID = 300;   // registros en historial_accesos
 
 // Días de la semana: 0=dom, 6=sab
 // Multiplicador de tráfico: fin de semana tiene ~2x más visitas
-const MULTIPLICADOR_FDS    = 2.2;
+const MULTIPLICADOR_FDS = 2.2;
 
 // ── Distribución horaria bimodal ─────────────────────────────
 // Representa el comportamiento real de un museo:
@@ -155,7 +155,7 @@ function generarInteracciones() {
 
   // Calcular cuántas interacciones por día según si es FDS o no
   // El total debe sumar ~INTERACCIONES_BASE
-  const diasSemana  = Array.from({ length: DIAS_HISTORIA }, (_, i) => {
+  const diasSemana = Array.from({ length: DIAS_HISTORIA }, (_, i) => {
     const d = new Date(hoy);
     d.setDate(hoy.getDate() - (DIAS_HISTORIA - 1 - i));
     return esFDS(d) ? MULTIPLICADOR_FDS : 1.0;
@@ -181,7 +181,7 @@ function generarInteracciones() {
       }
 
       const piezaId = elegirPieza(diaIndex);
-      const hora    = muestrearPorPeso(PESO_HORA);
+      const hora = muestrearPorPeso(PESO_HORA);
       const fechaEvento = new Date(fecha);
       fechaEvento.setHours(hora, randInt(0, 59), randInt(0, 59));
 
@@ -208,17 +208,17 @@ function generarAccesosRFID(usuarioIds) {
   const hoy = new Date();
 
   for (let i = 0; i < ACCESOS_RFID; i++) {
-    const usuarioValido  = Math.random() < 0.90;
-    const userId         = usuarioValido
+    const usuarioValido = Math.random() < 0.90;
+    const userId = usuarioValido
       ? usuarioIds[randInt(0, usuarioIds.length - 1)]
       : null;
 
     // Si usuario válido: 95% concedido. Si desconocido: siempre denegado
-    const concedido  = usuarioValido ? (Math.random() < 0.95 ? 1 : 0) : 0;
-    const operacion  = concedido ? (Math.random() < 0.5 ? 'abrir' : 'cerrar') : null;
+    const concedido = usuarioValido ? (Math.random() < 0.95 ? 1 : 0) : 0;
+    const operacion = concedido ? (Math.random() < 0.5 ? 'abrir' : 'cerrar') : null;
 
-    const diasAtras  = randInt(0, DIAS_HISTORIA);
-    const fechaBase  = new Date(hoy);
+    const diasAtras = randInt(0, DIAS_HISTORIA);
+    const fechaBase = new Date(hoy);
     fechaBase.setDate(hoy.getDate() - diasAtras);
     fechaBase.setHours(
       muestrearPorPeso(PESO_HORA),
@@ -254,10 +254,10 @@ async function poblarBaseDeDatos() {
     // ── 1. Usuarios de prueba ──────────────────────────────────
     console.log('👤 Creando usuarios de prueba...');
     const usuarios = [
-      { nombre: 'Ana Pérez',    rol: 'admin',    uid: 'F21D2502', cedula: '10203040', email: 'ana.perez@museo.org' },
-      { nombre: 'Luis Gómez',   rol: 'personal', uid: 'A1B2C3D4', cedula: '11223344', email: 'luis.gomez@museo.org' },
-      { nombre: 'María Ruiz',   rol: 'personal', uid: 'E5F6A7B8', cedula: '55667788', email: 'maria.ruiz@museo.org' },
-      { nombre: 'Jorge Silva',  rol: 'admin',    uid: 'C9D0E1F2', cedula: '99887766', email: 'jorge.silva@museo.org' },
+      { nombre: 'Ana Pérez', rol: 'admin', uid: 'F21D2502', cedula: '10203040', email: 'ana.perez@museo.org' },
+      { nombre: 'Luis Gómez', rol: 'personal', uid: 'A1B2C3D4', cedula: '11223344', email: 'luis.gomez@museo.org' },
+      { nombre: 'María Ruiz', rol: 'personal', uid: 'E5F6A7B8', cedula: '55667788', email: 'maria.ruiz@museo.org' },
+      { nombre: 'Jorge Silva', rol: 'admin', uid: 'C9D0E1F2', cedula: '99887766', email: 'jorge.silva@museo.org' },
       { nombre: 'Karina Ortiz', rol: 'personal', uid: '33445566', cedula: '44556677', email: 'karina.ortiz@museo.org' },
     ];
 

@@ -187,12 +187,24 @@ function authMiddleware(req, res, next) {
 
   const token = header.slice(7);
   try {
-    req.admin = jwt.verify(token, JWT_SECRET);
+    const payload = jwt.verify(token, JWT_SECRET);
+    req.admin = payload; // Can be Admin or Participante
     next();
   } catch (err) {
     logger.warn(`Auth failed: invalid token - ${err.message}`);
     return res.status(401).json({ error: 'Token inválido o expirado' });
   }
+}
+
+/**
+ * Middleware para rutas estrictamente de administrador
+ */
+function isAdmin(req, res, next) {
+  if (NODE_ENV === 'development') return next();
+  if (req.admin && (!req.admin.rol || req.admin.rol === 'Administrador' || req.admin.rol === 'admin')) {
+    return next();
+  }
+  return res.status(403).json({ error: 'Requiere permisos de administrador' });
 }
 
 /**
@@ -218,11 +230,11 @@ function errorHandler(err, req, res, _next) {
 // ========================================
 
 // Protect administrative routes with JWT validation
-app.use('/api/usuarios', authMiddleware);
-app.use('/api/metricas', authMiddleware);
-app.use('/api/reportes', authMiddleware);
-app.use('/api/historial', authMiddleware);
-app.use('/api/recomendaciones', authMiddleware);
+app.use('/api/usuarios', authMiddleware, isAdmin);
+app.use('/api/metricas', authMiddleware, isAdmin);
+app.use('/api/reportes', authMiddleware, isAdmin);
+app.use('/api/historial', authMiddleware, isAdmin);
+app.use('/api/recomendaciones', authMiddleware, isAdmin);
 
 logger.info(`Servidor inicializado en ambiente: ${NODE_ENV}`);
 
@@ -263,41 +275,41 @@ app.get('/api/verificar/:uid', (req, res, next) => {
         return res.json({ acceso: false, nombre: usuario.nombre, operacion: null });
       }
 
-      // Check if there is an active (unclosed) session in the display room
-      const querySesionActiva = 'SELECT id FROM historial_accesos WHERE acceso_concedido = 1 AND fecha_hora_cierre IS NULL ORDER BY id DESC LIMIT 1';
-      db.query(querySesionActiva, [], (errSesion, sesiones) => {
-        if (errSesion) {
-          logger.error('Error querying active sessions:', errSesion);
+      // === NUEVA LÓGICA DE ASISTENCIA A EVENTOS ===
+      const queryEventoActivo = `
+        SELECT e.id, e.titulo 
+        FROM eventos e
+        INNER JOIN inscripciones i ON e.id = i.evento_id
+        WHERE i.usuario_id = ? 
+          AND e.fecha = CURDATE() 
+          AND CURTIME() BETWEEN e.hora_inicio AND e.hora_fin
+        LIMIT 1
+      `;
+      
+      db.query(queryEventoActivo, [usuario.id], (errEvento, eventos) => {
+        if (errEvento) {
+          logger.error('Error querying active events:', errEvento);
           return res.status(500).json({ error: 'Error en la base de datos' });
         }
 
-        if (sesiones.length > 0) {
-          // Close active session (leaving display room)
-          const sesionId = sesiones[0].id;
+        if (eventos.length > 0) {
+          const eventoId = eventos[0].id;
+          db.query('UPDATE inscripciones SET asistio = 1 WHERE usuario_id = ? AND evento_id = ?', [usuario.id, eventoId], (errAsistio) => {
+             if (errAsistio) logger.error('Error actualizando asistencia:', errAsistio);
+          });
+          
           db.query(
-            'UPDATE historial_accesos SET fecha_hora_cierre = NOW(), operacion = \'cerrar\' WHERE id = ?',
-            [sesionId],
-            (errCerrar) => {
-              if (errCerrar) {
-                logger.error('Error closing session:', errCerrar);
-                return res.status(500).json({ error: 'Error en la base de datos' });
-              }
-              return res.json({ acceso: true, nombre: usuario.nombre, operacion: 'cerrar' });
-            },
+            'INSERT INTO historial_accesos (usuario_id, acceso_concedido, operacion, fecha_hora_apertura) VALUES (?, 1, \'asistencia\', NOW())',
+            [usuario.id]
           );
+          return res.json({ acceso: true, nombre: usuario.nombre, operacion: 'asistencia', mensaje: 'Asistencia Confirmada' });
         } else {
-          // Start a new session (entering display room)
+          // Si no hay evento activo, denegar acceso pero registrar intento
           db.query(
-            'INSERT INTO historial_accesos (usuario_id, acceso_concedido, operacion, fecha_hora_apertura) VALUES (?, 1, \'abrir\', NOW())',
-            [usuario.id],
-            (errAbrir) => {
-              if (errAbrir) {
-                logger.error('Error opening session:', errAbrir);
-                return res.status(500).json({ error: 'Error en la base de datos' });
-              }
-              return res.json({ acceso: true, nombre: usuario.nombre, operacion: 'abrir' });
-            },
+            'INSERT INTO historial_accesos (usuario_id, acceso_concedido, operacion) VALUES (?, 0, \'denegado\')',
+            [usuario.id]
           );
+          return res.json({ acceso: false, nombre: usuario.nombre, operacion: null, mensaje: 'Sin eventos activos' });
         }
       });
     });
@@ -480,7 +492,7 @@ app.post(
 
         const nombreDisplay = admin.nombre || 'Administrador';
         const token = jwt.sign(
-          { id: admin.id, nombre: nombreDisplay },
+          { id: admin.id, nombre: nombreDisplay, rol: 'Administrador' },
           JWT_SECRET,
           { expiresIn: JWT_EXPIRATION },
         );
@@ -489,6 +501,7 @@ app.post(
         res.json({
           token,
           nombre: nombreDisplay,
+          rol: 'Administrador',
           admin: { id: admin.id, nombre: nombreDisplay },
         });
       });
@@ -496,6 +509,67 @@ app.post(
       next(err);
     }
   },
+);
+
+/**
+ * POST /api/registro-participante
+ */
+app.post(
+  '/api/registro-participante',
+  body('nombre').trim().isLength({ min: 1 }).escape(),
+  body('email').isEmail(),
+  body('password').isLength({ min: 6 }),
+  body('cedula').optional().trim().escape(),
+  handleValidationErrors,
+  (req, res, next) => {
+    try {
+      const { nombre, email, password, cedula } = req.body;
+      const hashedPassword = bcrypt.hashSync(password, 10);
+      // Generamos un UID falso para participantes sin tarjeta real o lo dejamos vacío si DB lo permite, 
+      // pero uid_tarjeta es NOT NULL UNIQUE. Usaremos un hash temporal.
+      const fakeUid = require('crypto').randomBytes(8).toString('hex').toUpperCase();
+
+      const query = 'INSERT INTO usuarios (nombre, email, password, cedula, rol, uid_tarjeta) VALUES (?, ?, ?, ?, ?, ?)';
+      db.query(query, [nombre, email, hashedPassword, cedula || null, 'Participante', fakeUid], (err, result) => {
+        if (err) {
+          if (err.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'El email ya está registrado' });
+          return next(err);
+        }
+        res.status(201).json({ message: 'Registro exitoso' });
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+);
+
+/**
+ * POST /api/login-participante
+ */
+app.post(
+  '/api/login-participante',
+  body('email').isEmail(),
+  body('password').notEmpty(),
+  handleValidationErrors,
+  (req, res, next) => {
+    try {
+      const { email, password } = req.body;
+      db.query('SELECT * FROM usuarios WHERE email = ? AND rol = "Participante"', [email], (err, results) => {
+        if (err) return next(err);
+        if (results.length === 0) return res.status(401).json({ error: 'Credenciales incorrectas' });
+
+        const user = results[0];
+        if (!verificarPassword(password, user.password)) {
+          return res.status(401).json({ error: 'Credenciales incorrectas' });
+        }
+
+        const token = jwt.sign({ id: user.id, nombre: user.nombre, rol: 'Participante' }, JWT_SECRET, { expiresIn: JWT_EXPIRATION });
+        res.json({ token, nombre: user.nombre, rol: 'Participante', usuario_id: user.id });
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
 );
 
 /**
@@ -702,6 +776,103 @@ app.post(
     }
   },
 );
+
+// ========================================
+// GESTIÓN DE EVENTOS E INSCRIPCIONES
+// ========================================
+
+app.get('/api/eventos', (req, res, next) => {
+  db.query('SELECT * FROM eventos ORDER BY fecha ASC, hora_inicio ASC', (err, results) => {
+    if (err) return next(err);
+    res.json(results);
+  });
+});
+
+app.post(
+  '/api/eventos',
+  authMiddleware, isAdmin,
+  body('titulo').trim().notEmpty(),
+  body('fecha').isDate().custom(value => new Date(value) >= new Date(new Date().setHours(0,0,0,0)) ? true : Promise.reject('Fecha pasada')),
+  body('cupos_maximos').isInt({ min: 1 }),
+  handleValidationErrors,
+  (req, res, next) => {
+    const { titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, cupos_maximos } = req.body;
+    const q = 'INSERT INTO eventos (titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, cupos_maximos) VALUES (?, ?, ?, ?, ?, ?, ?)';
+    db.query(q, [titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, cupos_maximos], (err, result) => {
+      if (err) return next(err);
+      res.status(201).json({ id: result.insertId, message: 'Evento creado' });
+    });
+  }
+);
+
+app.put('/api/eventos/:id', authMiddleware, isAdmin, (req, res, next) => {
+  const { titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, cupos_maximos } = req.body;
+  const q = 'UPDATE eventos SET titulo=?, descripcion=?, fecha=?, hora_inicio=?, hora_fin=?, lugar=?, cupos_maximos=? WHERE id=?';
+  db.query(q, [titulo, descripcion, fecha, hora_inicio, hora_fin, lugar, cupos_maximos, req.params.id], (err) => {
+    if (err) return next(err);
+    res.json({ message: 'Evento actualizado' });
+  });
+});
+
+app.delete('/api/eventos/:id', authMiddleware, isAdmin, (req, res, next) => {
+  db.query('DELETE FROM eventos WHERE id = ?', [req.params.id], (err) => {
+    if (err) return next(err);
+    res.json({ message: 'Evento eliminado' });
+  });
+});
+
+app.post('/api/inscripciones', authMiddleware, (req, res, next) => {
+  const { evento_id } = req.body;
+  const usuario_id = req.admin.id; // Get from JWT
+  
+  if (req.admin.rol !== 'Participante') {
+    return res.status(403).json({ error: 'Solo los participantes pueden inscribirse' });
+  }
+
+  db.query(`
+    SELECT e.cupos_maximos, (SELECT COUNT(*) FROM inscripciones i WHERE i.evento_id = e.id) as inscritos
+    FROM eventos e WHERE e.id = ?`, 
+    [evento_id], 
+    (err, results) => {
+      if (err) return next(err);
+      if (results.length === 0) return res.status(404).json({ error: 'Evento no encontrado' });
+      
+      const evt = results[0];
+      if (evt.inscritos >= evt.cupos_maximos) {
+        return res.status(400).json({ error: 'No hay cupos disponibles' });
+      }
+
+      db.query('INSERT INTO inscripciones (usuario_id, evento_id) VALUES (?, ?)', [usuario_id, evento_id], (errIns) => {
+        if (errIns) {
+          if (errIns.code === 'ER_DUP_ENTRY') return res.status(409).json({ error: 'Ya está inscrito' });
+          return next(errIns);
+        }
+        res.status(201).json({ message: 'Inscripción exitosa' });
+      });
+  });
+});
+
+app.delete('/api/inscripciones', authMiddleware, (req, res, next) => {
+  const { evento_id } = req.body;
+  const usuario_id = req.admin.id;
+  db.query('DELETE FROM inscripciones WHERE usuario_id = ? AND evento_id = ?', [usuario_id, evento_id], (err) => {
+    if (err) return next(err);
+    res.json({ message: 'Inscripción cancelada' });
+  });
+});
+
+app.get('/api/eventos/:id/asistentes', authMiddleware, isAdmin, (req, res, next) => {
+  const q = `
+    SELECT u.id, u.nombre, u.email, i.asistio 
+    FROM inscripciones i 
+    JOIN usuarios u ON i.usuario_id = u.id 
+    WHERE i.evento_id = ?
+  `;
+  db.query(q, [req.params.id], (err, results) => {
+    if (err) return next(err);
+    res.json(results);
+  });
+});
 
 // ========================================
 // SPRINT 3 — AI RECOMMENDATIONS (HU-15, HU-16, HU-17)

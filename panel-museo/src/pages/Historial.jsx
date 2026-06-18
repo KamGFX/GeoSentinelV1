@@ -67,7 +67,7 @@ function Historial() {
           </div>
           <div>
             <h2 className="text-2xl font-extrabold text-stone-800 tracking-tight">Bitácora de Accesos RFID</h2>
-            <p className="text-sm text-stone-500">Historial en tiempo real de apertura y cierre de vitrinas</p>
+            <p className="text-sm text-stone-500">Historial en tiempo real de apertura y cierre de salas</p>
           </div>
         </div>
         <div className="flex items-center gap-2">
@@ -104,7 +104,7 @@ function Historial() {
           <p className="text-3xl font-extrabold text-stone-800 mt-1.5">{totalEventos}</p>
         </div>
         <div className="kpi-card accent-amber animate-slideUp stagger-2">
-          <span className="text-[10px] font-black uppercase text-stone-400 tracking-wider">Vitrinas en Uso</span>
+          <span className="text-[10px] font-black uppercase text-stone-400 tracking-wider">Salas en Uso</span>
           <div className="flex items-center gap-2 mt-1.5">
             {enUsoCount > 0 && <span className="w-2 h-2 bg-[#f4a261] rounded-full animate-pulse" />}
             <p className="text-3xl font-extrabold text-stone-800">{enUsoCount}</p>
@@ -178,11 +178,10 @@ function Historial() {
                     </td>
                     <td>
                       {e.acceso_concedido ? (
-                        <span className={`inline-block text-xs px-2.5 py-1 rounded-lg font-bold ${
-                          !e.fecha_hora_cierre
+                        <span className={`inline-block text-xs px-2.5 py-1 rounded-lg font-bold ${!e.fecha_hora_cierre
                             ? 'bg-[#f4a261]/10 text-[#e76f51] border border-[#f4a261]/20'
                             : 'bg-[#faf8f5] text-stone-500 border border-[#e8e2d9]'
-                        }`}>
+                          }`}>
                           {calcularDuracion(e.fecha, e.fecha_hora_cierre)}
                         </span>
                       ) : (

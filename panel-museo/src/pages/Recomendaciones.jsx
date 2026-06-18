@@ -10,7 +10,7 @@
  */
 
 import { useState, useEffect } from 'react';
-import { apiFetch, nombrePieza } from '../api';
+import { apiFetch, nombreSala } from '../api';
 import {
   Sparkles,
   Calendar,
@@ -291,9 +291,9 @@ export default function Recomendaciones() {
   ] : [];
 
   const engagementData = parsedBI?.por_pieza ? parsedBI.por_pieza.map(p => ({
-    name: nombrePieza(p.pieza_id) || `Pieza ${p.pieza_id}`,
+    name: nombreSala(p.pieza_id) || `Sala ${p.pieza_id}`,
     'Total Interacciones': p.total_interacciones,
-    'Activaciones Video': p.activaciones_video,
+    'Activaciones': p.activaciones_video,
   })) : [];
 
   const hourlyData = parsedBI?.horas_pico ? parsedBI.horas_pico.map(h => ({
@@ -316,7 +316,7 @@ export default function Recomendaciones() {
               Recomendaciones IA
             </h1>
             <p className="text-sm text-museo-sage">
-              Análisis inteligente del museo con Google Gemini
+              Análisis inteligente de eventos con Google Gemini
             </p>
           </div>
         </div>
@@ -329,7 +329,7 @@ export default function Recomendaciones() {
           Generar Nuevo Análisis
         </h2>
         <p className="text-sm text-museo-sage mb-6">
-          Seleccione el rango de fechas para analizar los indicadores del museo y generar
+          Seleccione el rango de fechas para analizar los indicadores de los eventos y generar
           recomendaciones personalizadas basadas en inteligencia artificial.
         </p>
 
@@ -513,7 +513,7 @@ export default function Recomendaciones() {
                 {engagementData.length > 0 && (
                   <div className="bg-museo-cream/50 rounded-2xl p-5 border border-museo-warm-border print-card print-chart-container">
                     <h4 className="text-xs font-bold text-museo-forest mb-4 text-center">
-                      Performance por Pieza Interactiva
+                      Performance por Sala
                     </h4>
                     <div className="h-52">
                       <ResponsiveContainer width="100%" height="100%">
@@ -524,7 +524,7 @@ export default function Recomendaciones() {
                           <Tooltip />
                           <Legend wrapperStyle={{ fontSize: '10px' }} />
                           <Bar dataKey="Total Interacciones" fill="#e76f51" radius={[4, 4, 0, 0]} />
-                          <Bar dataKey="Activaciones Video" fill="#2d6a4f" radius={[4, 4, 0, 0]} />
+                          <Bar dataKey="Activaciones" fill="#2d6a4f" radius={[4, 4, 0, 0]} />
                         </BarChart>
                       </ResponsiveContainer>
                     </div>

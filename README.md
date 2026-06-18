@@ -1,6 +1,18 @@
-# 🏛️ Sistema de Control y Analítica de Vitrinas de Museo
+# Plataforma de Gestión de Eventos Académicos y Tecnológicos
 
-Este proyecto es una solución IoT integral e industrial diseñada para la gestión, control de acceso de seguridad y analítica de comportamiento de visitantes en salas de museos. Integra hardware embebido (ESP32), una API REST + WebSocket en tiempo real (Node.js) y un panel de control interactivo (React).
+Este proyecto es una solución IoT integral e industrial diseñada para la gestión de eventos académicos, control de asistencia mediante RFID y analítica de comportamiento.
+
+---
+
+## 📦 Arquitectura Monorepo
+
+Este repositorio consolida todos los componentes del sistema en un único **Monorepo**. Para efectos de evaluación, el proyecto se divide en las siguientes carpetas:
+
+| Componente | Tecnología Principal | Ubicación en el Repositorio | Descripción |
+| :--- | :--- | :--- | :--- |
+| 🎨 **Frontend** | React + Vite | 📁 `/panel-museo` | Panel de administración y catálogo de eventos interactivo para participantes. |
+| ⚙️ **Backend** | Node.js + Express | 📁 `/api-museo` | API REST, WebSockets, y servicios de autenticación JWT. |
+| 🔌 **IoT / Hardware**| C++ (Arduino) | 📁 `/hardware-museo` | Firmware para ESP32 de control de acceso RFID y sensores. |
 
 ---
 

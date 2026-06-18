@@ -161,8 +161,8 @@ function Usuarios() {
             <ShieldCheck className="w-7 h-7" />
           </div>
           <div>
-            <h2 className="text-2xl font-extrabold text-stone-800 tracking-tight">Gestión de Personal</h2>
-            <p className="text-sm text-stone-500">Control de accesos RFID y perfiles autorizados</p>
+            <h2 className="text-2xl font-extrabold text-stone-800 tracking-tight">Participantes</h2>
+            <p className="text-sm text-stone-500">Gestión de usuarios y tarjetas RFID asociadas</p>
           </div>
         </div>
         <button

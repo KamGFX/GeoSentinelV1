@@ -53,14 +53,14 @@ export async function apiFetch(path, options = {}) {
 }
 
 /**
- * Resolves a readable display name for a museum piece ID
- * @param {number|string} piezaId - The museum piece identifier
- * @returns {string} Human-readable piece name
+ * Resolves a readable display name for a room/hall ID
+ * @param {number|string} salaId - The room identifier
+ * @returns {string} Human-readable room name
  */
-export function nombrePieza(piezaId) {
-  const id = Number(piezaId);
-  if (id === 1) return 'Cuarzo';
-  if (id === 2) return 'Amatista';
-  if (id === 3) return 'Calcita';
+export function nombreSala(salaId) {
+  const id = Number(salaId);
+  if (id === 1) return 'Auditorio Principal';
+  if (id === 2) return 'Salón de Talleres';
+  if (id === 3) return 'Salón Innovación';
   return 'General';
 }
